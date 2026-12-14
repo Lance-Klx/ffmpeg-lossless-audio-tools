@@ -21,21 +21,30 @@ fi
 
 dry="$1"
 wet="$2"
-wet_pct="${3:-82}"
-output="${4:-blended_${wet_pct}pct_48k.wav}"
+wet_pct_raw="${3:-82}"
 
 if [[ ! -f "$dry" || ! -f "$wet" ]]; then
   echo "Error: dry and wet input files must exist." >&2
   exit 1
 fi
 
-if ! [[ "$wet_pct" =~ ^[0-9]+$ ]] || (( wet_pct < 0 || wet_pct > 100 )); then
+if ! [[ "$wet_pct_raw" =~ ^[0-9]+$ ]] || (( 10#$wet_pct_raw < 0 || 10#$wet_pct_raw > 100 )); then
   echo "Error: wet_percent must be an integer between 0 and 100." >&2
   exit 1
 fi
 
-wet_gain="$(awk -v w="$wet_pct" 'BEGIN { printf "%.4f", w / 100.0 }')"
-dry_gain="$(awk -v w="$wet_pct" 'BEGIN { printf "%.4f", (100 - w) / 100.0 }')"
+wet_pct=$((10#$wet_pct_raw))
+dry_pct=$((100 - wet_pct))
+output="${4:-blended_${wet_pct}pct_48k.wav}"
+
+if [[ -e "$output" ]] && { [[ "$dry" -ef "$output" ]] || [[ "$wet" -ef "$output" ]]; }; then
+  echo "Error: output path cannot overwrite an input file: $output" >&2
+  exit 1
+fi
+
+# Force C locale so awk always emits dot decimals (0.8200) regardless of system LC_NUMERIC.
+wet_gain="$(LC_ALL=C awk -v w="$wet_pct" 'BEGIN { printf "%.4f", w / 100.0 }')"
+dry_gain="$(LC_ALL=C awk -v w="$wet_pct" 'BEGIN { printf "%.4f", (100 - w) / 100.0 }')"
 
 ffmpeg -y -v warning \
   -i "$dry" -i "$wet" \
@@ -43,4 +52,4 @@ ffmpeg -y -v warning \
   -ar 48000 -c:a pcm_s24le \
   "$output"
 
-echo "Saved ${wet_pct}% Wet / $((100 - wet_pct))% Dry blend: $output"
+echo "Saved ${wet_pct}% Wet / ${dry_pct}% Dry blend: $output"

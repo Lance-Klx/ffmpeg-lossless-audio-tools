@@ -1,0 +1,88 @@
+name: Lint & FFmpeg Integration Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bash syntax check and ShellCheck
+        run: |
+          chmod +x scripts/*.sh
+          bash -n scripts/*.sh
+          shellcheck scripts/*.sh
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Run real FFmpeg end-to-end script tests
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+
+          # Generate synthetic 48 kHz dry/wet WAVs and H.264 / HEVC MP4 fixtures
+          ffmpeg -y -v error \
+            -f lavfi -i "sine=frequency=60:sample_rate=48000:duration=1" \
+            -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=1" \
+            -filter_complex "[0:a][1:a]amix=inputs=2:normalize=0" \
+            -c:a pcm_s24le "$tmp/dry.wav"
+          ffmpeg -y -v error \
+            -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=1" \
+            -c:a pcm_s24le "$tmp/wet.wav"
+
+          ffmpeg -y -v error \
+            -f lavfi -i "color=c=black:s=640x360:r=30:d=1" \
+            -i "$tmp/dry.wav" \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac -ar 48000 -shortest \
+            "$tmp/test_h264.mp4"
+
+          ffmpeg -y -v error \
+            -f lavfi -i "color=c=black:s=640x360:r=30:d=1" \
+            -i "$tmp/dry.wav" \
+            -c:v libx265 -tag:v hvc1 -pix_fmt yuv420p -c:a aac -ar 48000 -shortest \
+            "$tmp/test_hevc.mp4"
+
+          # 1. Logarithmic frequency spectrogram
+          ./scripts/inspect-noise-spectrogram.sh "$tmp/dry.wav" "$tmp/spec.png"
+          test -s "$tmp/spec.png"
+
+          # 2. Parallel Dry/Wet mixing (with normalize=0)
+          ./scripts/blend-dry-wet.sh "$tmp/dry.wav" "$tmp/wet.wav" 82 "$tmp/blended.wav"
+          test -s "$tmp/blended.wav"
+          sr="$(ffprobe -v error -select_streams a:0 -show_entries stream=sample_rate -of default=nw=1:nk=1 "$tmp/blended.wav")"
+          test "$sr" = "48000"
+
+          # 3. Lossless remux (H.264 MP4, HEVC MP4 -> hvc1, and MKV)
+          ./scripts/remux-lossless.sh "$tmp/test_h264.mp4" "$tmp/blended.wav" "$tmp/out_h264.mp4"
+          ./scripts/remux-lossless.sh "$tmp/test_hevc.mp4" "$tmp/blended.wav" "$tmp/out_hevc.mp4"
+          ./scripts/remux-lossless.sh "$tmp/test_h264.mp4" "$tmp/blended.wav" "$tmp/out_h264.mkv"
+
+          hevc_tag="$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_tag_string -of default=nw=1:nk=1 "$tmp/out_hevc.mp4")"
+          test "$hevc_tag" = "hvc1"
+
+          # 4. Audit diff PASS on both H.264 and HEVC remuxes
+          ./scripts/audit-4k-hdr.sh "$tmp/test_h264.mp4" "$tmp/out_h264.mp4"
+          ./scripts/audit-4k-hdr.sh "$tmp/test_hevc.mp4" "$tmp/out_hevc.mp4"
+
+          # 5. Safety guards (overwrite protection, audio-only rejection, .webm rejection)
+          if ./scripts/remux-lossless.sh "$tmp/test_h264.mp4" "$tmp/blended.wav" "$tmp/test_h264.mp4"; then
+            echo "FAIL: should reject in-place overwrite" >&2; exit 1
+          fi
+          if ./scripts/audit-4k-hdr.sh "$tmp/dry.wav" "$tmp/wet.wav"; then
+            echo "FAIL: should reject audio-only files instead of false PASS" >&2; exit 1
+          fi
+          if ./scripts/remux-lossless.sh "$tmp/test_h264.mp4" "$tmp/blended.wav" "$tmp/out.webm"; then
+            echo "FAIL: should reject unsupported .webm container" >&2; exit 1
+          fi
+
+          echo "ALL E2E FFMPEG TESTS PASSED"

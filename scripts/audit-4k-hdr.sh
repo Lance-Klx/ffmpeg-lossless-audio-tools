@@ -11,21 +11,27 @@ fi
 
 if [[ $# -lt 1 || $# -gt 2 ]]; then
   echo "Usage:" >&2
-  echo "  $0 <video_file>                  # Inspect a single video's 4K/HDR stream metadata" >&2
+  echo "  $0 <video_file>                   # Inspect a single video's 4K/HDR stream metadata" >&2
   echo "  $0 <original_video> <clean_video> # Diff key video fields before vs. after audio cleanup" >&2
   exit 1
 fi
 
 inspect_video() {
   local file="$1"
+  local meta
   if [[ ! -f "$file" ]]; then
     echo "Error: file not found: $file" >&2
     exit 1
   fi
-  ffprobe -v error -select_streams v:0 \
+  meta="$(ffprobe -v error -select_streams v:0 \
     -show_entries stream=codec_name,codec_tag_string,pix_fmt,width,height,r_frame_rate,bit_rate,color_space,color_transfer,color_primaries:stream_side_data \
     -of default=noprint_wrappers=1 \
-    "$file"
+    "$file")"
+  if [[ -z "$meta" ]]; then
+    echo "Error: no video stream found in: $file" >&2
+    exit 1
+  fi
+  printf '%s\n' "$meta"
 }
 
 if [[ $# -eq 1 ]]; then
@@ -38,7 +44,10 @@ orig="$1"
 cleaned="$2"
 tmp_orig="$(mktemp)"
 tmp_clean="$(mktemp)"
-trap 'rm -f "$tmp_orig" "$tmp_clean"' EXIT
+cleanup() {
+  rm -f "$tmp_orig" "$tmp_clean"
+}
+trap cleanup EXIT
 
 inspect_video "$orig" > "$tmp_orig"
 inspect_video "$cleaned" > "$tmp_clean"

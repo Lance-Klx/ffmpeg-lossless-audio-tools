@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Generate a logarithmic spectrogram PNG to visually diagnose microphone noise:
+# Generate a logarithmic-frequency spectrogram PNG to visually diagnose microphone noise:
 # - Continuous horizontal lines at 50/60 Hz + harmonics (120/180/240 Hz) = electrical/USB hum
 # - Thin vertical spikes across 2-7 kHz = mechanical keyboard transients
 # - Dense low-end bursts (20-250 Hz) + broadband rushing (250 Hz-2 kHz) = outdoor wind buffeting
@@ -25,8 +25,15 @@ fi
 base="${input%.*}"
 output="${2:-${base}_spectrogram.png}"
 
+if [[ -e "$output" && "$input" -ef "$output" ]]; then
+  echo "Error: output path cannot be the same file as input: $output" >&2
+  exit 1
+fi
+
+# scale=log sets logarithmic amplitude (dB); fscale=log sets logarithmic frequency axis
+# so 50/60/120/180 Hz hum lines are clearly separated instead of crushed at the bottom edge.
 ffmpeg -y -v warning -i "$input" \
-  -lavfi "showspectrumpic=s=1280x640:mode=combined:color=intensity:scale=log" \
+  -lavfi "showspectrumpic=s=1280x640:mode=combined:color=intensity:scale=log:fscale=log:legend=1" \
   "$output"
 
 echo "Saved spectrogram: $output"

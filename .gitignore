@@ -1,0 +1,14 @@
+# OS & editor junk
+.DS_Store
+Thumbs.db
+
+# Local test media & generated outputs
+*.mp4
+*.mov
+*.m4v
+*.mkv
+*.wav
+*.flac
+*.aac
+*.mp3
+*.png
