@@ -1,6 +1,7 @@
 # ffmpeg-lossless-audio-tools
 
 [![CI](https://github.com/Lance-Klx/ffmpeg-lossless-audio-tools/actions/workflows/lint.yml/badge.svg)](https://github.com/Lance-Klx/ffmpeg-lossless-audio-tools/actions/workflows/lint.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25840273.svg)](https://doi.org/10.5281/zenodo.25840273)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Bash 3.2+](https://img.shields.io/badge/Bash-3.2%2B%20(macOS%20%26%20Linux)-4EAA25.svg)](#requirements)
 [![FFmpeg 5+](https://img.shields.io/badge/FFmpeg-5%2B-007808.svg)](#requirements)
