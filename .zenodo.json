@@ -1,0 +1,48 @@
+{
+  "title": "FFmpeg Lossless Audio & 4K HDR Video Verification Toolkit (-c:v copy, 48 kHz Spectrograms & Dry/Wet Mixing)",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Kong, Lance",
+      "affiliation": "ClearMyClip"
+    }
+  ],
+  "description": "<p>Lightweight, CI-verified Bash CLI toolkit built on FFmpeg and FFprobe for auditing 4K/10-bit HDR video metadata, diagnosing microphone hum versus keyboard transients via logarithmic-frequency spectrograms, blending sample-aligned 48 kHz Dry/Wet audio without FFmpeg's default <code>amix</code> -6 dB gain drop, and losslessly remuxing cleaned 48 kHz audio back into MP4, MOV, and MKV video containers (<code>-c:v copy</code>) with zero video re-encoding.</p><p>Includes four MIT-licensed verification and production scripts: <code>scripts/audit-4k-hdr.sh</code> (10-bit <code>yuv420p10le</code>, Dolby Vision, and rotation side-data diffing), <code>scripts/inspect-noise-spectrogram.sh</code> (log-scale noise diagnostics), <code>scripts/blend-dry-wet.sh</code> (<code>amix:normalize=0</code> with <code>LC_ALL=C</code> dot-decimal gains), and <code>scripts/remux-lossless.sh</code> (conditional <code>-tag:v hvc1</code> for QuickTime/Safari HEVC MP4 compatibility and explicit <code>-map 0:v:0 -map 1:a:0</code> routing to prevent GoPro/DJI telemetry mux crashes).</p><ul><li>Interactive 48 kHz Browser Workbench &amp; Documentation: <a href=\"https://clearmyclip.com\">https://clearmyclip.com</a></li><li>GoPro, DJI &amp; Insta360 4K Lossless Wind-Noise Guide: <a href=\"https://clearmyclip.com/en/guides/remove-wind-noise-gopro-dji-insta360-ski-bike\">https://clearmyclip.com/en/guides/remove-wind-noise-gopro-dji-insta360-ski-bike</a></li><li>Blue Yeti &amp; USB Mic Hum / Keyboard Spectrogram Guide: <a href=\"https://clearmyclip.com/en/guides/fix-blue-yeti-usb-mic-hum-keyboard-noise\">https://clearmyclip.com/en/guides/fix-blue-yeti-usb-mic-hum-keyboard-noise</a></li><li>75–85% Dry/Wet Parallel Mixing &amp; Anti-Robotic Voice Guide: <a href=\"https://clearmyclip.com/en/guides/fix-robotic-ai-voice-dry-wet-rule\">https://clearmyclip.com/en/guides/fix-robotic-ai-voice-dry-wet-rule</a></li></ul>",
+  "keywords": [
+    "FFmpeg",
+    "Lossless Video Remuxing",
+    "4K HDR",
+    "Audio Denoising",
+    "48 kHz DSP",
+    "DeepFilterNet3",
+    "Dry/Wet Parallel Mixing",
+    "Spectrogram Diagnostics",
+    "hvc1",
+    "ClearMyClip"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "url",
+      "identifier": "https://clearmyclip.com",
+      "relation": "isDocumentedBy"
+    },
+    {
+      "scheme": "url",
+      "identifier": "https://clearmyclip.com/en/guides/remove-wind-noise-gopro-dji-insta360-ski-bike",
+      "relation": "isReferencedBy"
+    },
+    {
+      "scheme": "url",
+      "identifier": "https://clearmyclip.com/en/guides/fix-blue-yeti-usb-mic-hum-keyboard-noise",
+      "relation": "isReferencedBy"
+    },
+    {
+      "scheme": "url",
+      "identifier": "https://clearmyclip.com/en/guides/fix-robotic-ai-voice-dry-wet-rule",
+      "relation": "isReferencedBy"
+    }
+  ],
+  "language": "eng"
+}

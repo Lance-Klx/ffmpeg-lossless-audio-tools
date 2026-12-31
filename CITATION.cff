@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "FFmpeg Lossless Audio & 4K HDR Video Verification Toolkit"
+message: "If you use these FFmpeg lossless audio/video verification scripts in your workflow, documentation, or benchmarks, please cite this software using the metadata below."
+type: software
+authors:
+  - family-names: "Kong"
+    given-names: "Lance"
+    affiliation: "ClearMyClip"
+repository-code: "https://github.com/Lance-Klx/ffmpeg-lossless-audio-tools"
+url: "https://clearmyclip.com"
+license: MIT
+version: "1.0.1"
+date-released: "2027-01-01"
+keywords:
+  - ffmpeg
+  - lossless-video
+  - 4k-hdr
+  - audio-denoising
+  - 48khz-dsp
+  - spectrogram
+  - dry-wet-mixing
+  - clearmyclip
